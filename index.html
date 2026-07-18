@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎨 Color Mixer Mini</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Trebuchet MS,sans-serif;
+}
+
+body{
+background:linear-gradient(135deg,#ffd6e7,#d8f0ff);
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+overflow:hidden;
+transition: background 0.8s ease;
+}
+
+/* THU NHỎ KHUNG CHÍNH */
+.card{
+width:340px; /* Thu nhỏ từ 430px xuống 340px */
+background:white;
+border-radius:20px;
+padding:20px;
+box-shadow:0 10px 25px rgba(0,0,0,.12);
+text-align:center;
+z-index: 10;
+}
+
+h1{
+margin-bottom:15px;
+color:#444;
+font-size: 1.5rem; /* Thu nhỏ cỡ chữ tiêu đề */
+}
+
+.pickers{
+display:flex;
+justify-content:space-around;
+margin-bottom:15px;
+}
+
+.pickers div{
+display:flex;
+flex-direction:column;
+gap:5px;
+font-size: 14px;
+}
+
+/* THU NHỎ Ô CHỌN MÀU */
+input[type=color]{
+width:70px; /* Thu nhỏ từ 90px xuống 70px */
+height:70px;
+border:none;
+border-radius:15px;
+cursor:pointer;
+}
+
+/* THU NHỎ CÁC NÚT BẤM */
+#mixBtn,#randomBtn,#resetBtn{
+padding:8px 12px; /* Giảm padding cho nút nhỏ lại */
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:14px;
+margin:3px;
+transition:.3s;
+}
+
+#mixBtn{
+background:#ff7eb6;
+color:white;
+}
+
+#randomBtn{
+background:#7ec8ff;
+color:white;
+}
+
+#resetBtn{
+background:#ddd;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+/* THU NHỎ BÁT KHUẤY */
+.bowl{
+width:80px; /* Thu nhỏ từ 120px xuống 80px */
+height:80px;
+border-radius:50%;
+margin:15px auto;
+background:#eee;
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:38px; /* Giảm cỡ emoji */
+transition:1s;
+user-select: none;
+}
+
+.spin{
+animation:spin 1s linear;
+}
+
+@keyframes spin{
+from{ transform:rotate(0); }
+to{ transform:rotate(720deg); }
+}
+
+.result{
+margin-top:15px;
+}
+
+/* THU NHỎ Ô KẾT QUẢ */
+.colorBox{
+width:130px; /* Thu nhỏ từ 170px xuống 130px */
+height:65px;  /* Thu nhỏ từ 90px xuống 65px */
+border-radius:12px;
+margin:auto;
+border:3px solid #ccc;
+transition: background 0.5s ease;
+}
+
+#hex{
+margin-top:8px;
+font-weight:bold;
+font-size:16px; /* Giảm kích cỡ chữ mã màu */
+cursor:pointer;
+transition:.3s;
+user-select: none;
+}
+
+#hex:hover{
+color:#ff4d94;
+}
+
+/* THU NHỎ KHU VỰC LỊCH SỬ */
+.history{
+margin-top:15px;
+text-align:left;
+}
+
+.history h3{
+margin-bottom:8px;
+font-size: 14px;
+}
+
+#historyList{
+display:flex;
+flex-wrap:wrap;
+gap:8px;
+max-height: 80px;
+overflow-y: auto;
+}
+
+/* THU NHỎ Ô LỊCH SỬ MÀU */
+.historyColor{
+width:32px; /* Thu nhỏ từ 45px xuống 32px */
+height:32px;
+border-radius:8px;
+border:2px solid #ccc;
+cursor: pointer;
+transition: transform 0.2s;
+}
+
+.historyColor:hover {
+transform: scale(1.1);
+}
+
+/* Bong bóng */
+.bubble{
+position:fixed;
+bottom:-50px;
+border-radius:50%;
+pointer-events:none;
+animation:floatUp linear forwards;
+opacity:.8;
+z-index: 1;
+}
+
+@keyframes floatUp{
+0%{ transform:translateY(0) scale(1); opacity:.8; }
+100%{ transform:translateY(-110vh) scale(.3); opacity:0; }
+}
+
+/* Hiệu ứng click HEX */
+.copyFlash{
+animation:flash .35s;
+}
+
+@keyframes flash{
+0%{transform:scale(1);}
+50%{transform:scale(1.2);}
+100%{transform:scale(1);}
+}
+</style>
+
+</head>
+<body>
+
+<div class="card">
+
+<h1>🎨 Color Mixer</h1>
+
+<div class="pickers">
+<div>
+<p>Màu 1</p>
+<input type="color" id="color1" value="#ff0000">
+</div>
+<div>
+<p>Màu 2</p>
+<input type="color" id="color2" value="#0000ff">
+</div>
+</div>
+
+<button id="mixBtn">🥣 Pha màu</button>
+<button id="randomBtn">🎲 Random</button>
+<button id="resetBtn">🧹 Reset</button>
+
+<div class="bowl" id="bowl">🥣</div>
+
+<div class="result">
+<div class="colorBox" id="resultColor"></div>
+<div id="hex" title="Bấm để sao chép">#FFFFFF</div>
+</div>
+
+<div class="history">
+<h3>📦 Lịch sử</h3>
+<div id="historyList"></div>
+</div>
+
+</div>
+
+<script>
+const color1 = document.getElementById("color1");
+const color2 = document.getElementById("color2");
+
+const mixBtn = document.getElementById("mixBtn");
+const randomBtn = document.getElementById("randomBtn");
+const resetBtn = document.getElementById("resetBtn");
+
+const bowl = document.getElementById("bowl");
+const resultColor = document.getElementById("resultColor");
+const hex = document.getElementById("hex");
+const historyList = document.getElementById("historyList");
+
+function hexToRgb(hexColor){
+    hexColor = hexColor.replace("#","");
+    return{
+        r:parseInt(hexColor.substring(0,2),16),
+        g:parseInt(hexColor.substring(2,4),16),
+        b:parseInt(hexColor.substring(4,6),16)
+    };
+}
+
+function rgbToHex(r,g,b){
+    return "#" + [r,g,b].map(v=>{
+        const h=v.toString(16);
+        return h.length===1 ? "0"+h : h;
+    }).join("").toUpperCase();
+}
+
+function mixColors(){
+    const c1=hexToRgb(color1.value);
+    const c2=hexToRgb(color2.value);
+
+    const r=Math.round((c1.r+c2.r)/2);
+    const g=Math.round((c1.g+c2.g)/2);
+    const b=Math.round((c1.b+c2.b)/2);
+
+    const mixed=rgbToHex(r,g,b);
+
+    bowl.classList.add("spin");
+
+    setTimeout(()=>{
+        bowl.classList.remove("spin");
+
+        resultColor.style.background=mixed;
+        hex.innerText=mixed;
+
+        saveHistory(mixed);
+        bubbles(mixed);
+        updateBackground(color1.value, color2.value, mixed);
+
+    },1000);
+}
+
+function saveHistory(color){
+    const item=document.createElement("div");
+    item.className="historyColor";
+    item.style.background=color;
+    item.title=color;
+
+    item.onclick = () => {
+        resultColor.style.background = color;
+        hex.innerText = color;
+    };
+
+    historyList.prepend(item);
+
+    if(historyList.children.length>20){
+        historyList.removeChild(historyList.lastChild);
+    }
+}
+
+function bubbles(color){
+    for (let i = 0; i < 15; i++) {
+        setTimeout(() => {
+            const b = document.createElement("div");
+            b.className = "bubble";
+            
+            const size = Math.random() * 20 + 10 + "px"; // Bong bóng nhỏ hơn một chút
+            b.style.width = size;
+            b.style.height = size;
+            
+            b.style.background = color;
+            b.style.left = Math.random() * 100 + "vw";
+            b.style.animationDuration = Math.random() * 2 + 2 + "s";
+            b.style.boxShadow = `0 0 8px ${color}, inset 0 0 4px #fff`;
+
+            document.body.appendChild(b);
+            setTimeout(() => b.remove(), 4000);
+        }, i * 60);
+    }
+}
+
+function updateBackground(c1, c2, mixed) {
+    document.body.style.background = `linear-gradient(135deg, ${c1}66, ${mixed}88, ${c2}66)`;
+}
+
+function randomHex(){
+    return "#"+Math.floor(Math.random()*16777215)
+        .toString(16)
+        .padStart(6,"0")
+        .toUpperCase();
+}
+
+randomBtn.onclick=()=>{
+    color1.value=randomHex();
+    color2.value=randomHex();
+    mixColors();
+};
+
+resetBtn.onclick=()=>{
+    color1.value="#FF0000";
+    color2.value="#0000FF";
+
+    resultColor.style.background="white";
+    hex.innerText="#FFFFFF";
+    historyList.innerHTML="";
+    document.body.style.background = "linear-gradient(135deg,#ffd6e7,#d8f0ff)";
+};
+
+hex.onclick = () => {
+    navigator.clipboard.writeText(hex.innerText).then(() => {
+        hex.classList.add("copyFlash");
+        const oldColor = hex.style.color;
+        hex.style.color = "#4caf50";
+        
+        setTimeout(() => {
+            hex.classList.remove("copyFlash");
+            hex.style.color = oldColor;
+        }, 350);
+    });
+};
+
+mixBtn.onclick=mixColors;
+resultColor.style.background="white";
+</script>
+
+</body>
+</html>
